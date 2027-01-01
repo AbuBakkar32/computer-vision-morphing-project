@@ -10,11 +10,13 @@ alpha = 0 gives person A, alpha = 1 gives person B, alpha = 0.5 is half
 and half. The landmark sets normally come from MediaPipe Face Mesh with
 468 points, so the triangle net follows the eyes, nose, mouth and jaw.
 """
+
+#import packages and file
 import cv2
 import numpy as np
 from scipy.spatial import Delaunay
 
-
+# Image Border methods
 def _with_corners(pts, w, h):
     """Add image border points so the triangles cover the whole image."""
     corners = np.array([[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
@@ -22,7 +24,7 @@ def _with_corners(pts, w, h):
                        dtype=np.float64)
     return np.vstack([pts, corners])
 
-
+# Warping methods
 def _warp_triangle(img, dst, src_tri, dst_tri):
     """Warp one triangle of img into dst with an affine transform."""
     r1 = cv2.boundingRect(np.float32([src_tri]))
@@ -50,7 +52,7 @@ def _warp_triangle(img, dst, src_tri, dst_tri):
     roi = dst[y0:y1, x0:x1]
     dst[y0:y1, x0:x1] = roi * (1 - sub_mask) + sub_warped * sub_mask
 
-
+# warps a whole face image
 def warp_to_shape(img, src_pts, dst_pts):
     """Warp a whole face image from src_pts shape to dst_pts shape."""
     h, w = img.shape[:2]
@@ -63,7 +65,7 @@ def warp_to_shape(img, src_pts, dst_pts):
         _warp_triangle(src_f, out, src_all[simplex], dst_all[simplex])
     return out
 
-
+# alpha based morphing with 2 images
 def morph_faces(img_a, pts_a, img_b, pts_b, alpha=0.5):
     """Return (morph image uint8, morph landmarks). alpha weights person B."""
     if not 0.0 <= alpha <= 1.0:
@@ -78,7 +80,7 @@ def morph_faces(img_a, pts_a, img_b, pts_b, alpha=0.5):
     morph = (1 - alpha) * warped_a + alpha * warped_b
     return np.clip(morph, 0, 255).astype(np.uint8), pts_m
 
-
+# JPEG methods and save file
 def jpeg_roundtrip(img, quality=90):
     """Save and reload as JPEG in memory, to mimic a document photo."""
     ok, enc = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
